@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEXBLOB</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0f0f; --accent:#aaff00; --accent-dim:#6aaa00;
+  --accent-glow:rgba(170,255,0,0.18); --accent-glow2:rgba(170,255,0,0.06);
+  --text:#d4d4d4; --text-dim:#6a6a6a; --panel:#161616; --border:#262626;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;position:relative}
+body::before{content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.12) 2px,rgba(0,0,0,0.12) 4px);
+  pointer-events:none;z-index:999}
+header{width:100%;padding:14px 28px 10px;display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--border)}
+.logo{font-family:'Share Tech Mono',monospace;font-size:1.8rem;color:var(--accent);letter-spacing:5px;
+  text-shadow:0 0 16px var(--accent),0 0 36px var(--accent-dim)}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:.58rem;color:var(--accent-dim);letter-spacing:3px;text-transform:uppercase}
+#app{width:1200px;flex-shrink:0}
+.main-wrap{display:flex;gap:20px;padding:18px;align-items:flex-start;width:100%;max-width:1180px;margin:0 auto}
+.side-panel{width:160px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+.panel-box{background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:12px}
+.panel-label{font-family:'Share Tech Mono',monospace;font-size:.55rem;letter-spacing:3px;color:var(--accent-dim);
+  text-transform:uppercase;margin-bottom:6px}
+.panel-value{font-family:'Share Tech Mono',monospace;font-size:1.5rem;color:var(--accent);text-shadow:0 0 10px var(--accent-dim)}
+.next-canvas-wrap{display:flex;justify-content:center}
+#nextCanvas{border:1px solid var(--border);border-radius:3px;background:#0a0a0a;width:140px;height:100px}
+.game-area{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px}
+#gameCanvas{border:1px solid var(--border);border-radius:6px;background:#0a0a0a;display:block;
+  width:720px;height:720px;box-shadow:0 0 50px rgba(170,255,0,.04)}
+.set-row{display:flex;justify-content:space-between;align-items:baseline;font-family:'Share Tech Mono',monospace;
+  font-size:.62rem;color:var(--text);letter-spacing:1px;margin-top:10px;white-space:nowrap}
+.set-row output{color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);margin-top:4px;cursor:pointer}
+.chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-family:'Share Tech Mono',monospace;
+  font-size:.62rem;line-height:1.5;color:var(--text);cursor:pointer;letter-spacing:1px}
+.chk input{accent-color:var(--accent);margin-top:2px;cursor:pointer}
+.set-note{margin-top:10px;font-size:.55rem;color:var(--text-dim);font-family:'Share Tech Mono',monospace;line-height:1.6}
+.controls-hint{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.hint-item{font-size:.62rem;color:var(--text-dim);font-family:'Share Tech Mono',monospace;letter-spacing:1px}
+.hint-item span{color:var(--accent-dim);background:#1a1a1a;padding:1px 5px;border-radius:2px;border:1px solid #2e2e2e}
+.btn{font-family:'Share Tech Mono',monospace;font-size:.7rem;letter-spacing:2px;background:transparent;
+  border:1px solid var(--accent-dim);color:var(--accent);padding:7px 12px;cursor:pointer;
+  text-transform:uppercase;transition:all .15s;width:100%}
+.btn:hover{background:var(--accent-glow2);border-color:var(--accent);box-shadow:0 0 10px var(--accent-glow)}
+#overlay{position:absolute;top:0;left:0;right:0;bottom:36px;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.88);z-index:100;flex-direction:column;gap:16px;border-radius:6px}
+#overlay.hidden{display:none}
+.overlay-title{font-family:'Share Tech Mono',monospace;font-size:2rem;color:var(--accent);
+  text-shadow:0 0 28px var(--accent);letter-spacing:6px}
+.overlay-sub{font-size:.78rem;color:var(--text-dim);font-family:'Share Tech Mono',monospace;
+  letter-spacing:2px;text-align:center;line-height:2;max-width:400px}
+.overlay-btn{font-family:'Share Tech Mono',monospace;font-size:.8rem;letter-spacing:3px;
+  background:var(--accent-glow2);border:1px solid var(--accent);color:var(--accent);
+  padding:11px 28px;cursor:pointer;text-transform:uppercase;transition:all .15s;
+  box-shadow:0 0 18px var(--accent-glow)}
+.overlay-btn:hover{background:var(--accent);color:#000;box-shadow:0 0 36px var(--accent)}
+.level-bar-wrap{height:5px;background:#1a1a1a;border-radius:2px;overflow:hidden;margin-top:4px}
+.level-bar{height:100%;background:var(--accent);transition:width .3s ease;box-shadow:0 0 6px var(--accent-dim)}
+.flash-msg{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);
+  font-family:'Share Tech Mono',monospace;font-size:1.3rem;color:var(--accent);
+  text-shadow:0 0 18px var(--accent),0 0 4px #000;letter-spacing:4px;pointer-events:none;
+  opacity:0;transition:opacity .15s;z-index:200;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">HEXBLOB</div>
+  <div class="logo-sub">hexagonal cascade · v5</div>
+</header>
+<div class="main-wrap">
+  <div class="side-panel">
+    <div class="panel-box"><div class="panel-label">Score</div><div class="panel-value" id="scoreVal">0</div></div>
+    <div class="panel-box">
+      <div class="panel-label">Level</div><div class="panel-value" id="levelVal">1</div>
+      <div class="level-bar-wrap"><div class="level-bar" id="levelBar" style="width:0%"></div></div>
+    </div>
+    <div class="panel-box"><div class="panel-label">Cleared</div><div class="panel-value" id="clearedVal">0</div></div>
+    <div class="panel-box"><div class="panel-label">Chain</div><div class="panel-value" id="comboVal">×1</div></div>
+    <div class="panel-box">
+      <div class="panel-label">Next</div>
+      <div class="next-canvas-wrap"><canvas id="nextCanvas" width="140" height="100"></canvas></div>
+    </div>
+    <button class="btn" id="startBtn">NEW GAME</button>
+    <button class="btn" id="pauseBtn">PAUSE</button>
+  </div>
+
+  <div class="game-area" style="position:relative">
+    <canvas id="gameCanvas" width="720" height="720"></canvas>
+    <div class="flash-msg" id="flashMsg"></div>
+    <div id="overlay">
+      <div class="overlay-title">HEXBLOB</div>
+      <div class="overlay-sub">
+        Pieces arrive from the outside and fall toward the centre.<br>
+        Build a blob around the middle.<br><br>
+        <span style="color:#8a8a8a">↑</span> rotate clockwise<br>
+        <span style="color:#8a8a8a">←</span> orbit counter-clockwise &nbsp;·&nbsp; <span style="color:#8a8a8a">→</span> orbit clockwise<br>
+        <span style="color:#8a8a8a">↓</span> soft drop &nbsp;·&nbsp; <span style="color:#8a8a8a">SPACE</span> hard drop<br><br>
+        <span style="color:var(--accent-dim)">centre + 6 around it filled → clears</span><br>
+        <span style="color:var(--accent-dim)">7 in a row on any ring → clears</span>
+      </div>
+      <button class="overlay-btn" id="startOverlayBtn">START GAME</button>
+    </div>
+    <div class="controls-hint">
+      <div class="hint-item"><span>↑</span> rotate</div>
+      <div class="hint-item"><span>←</span> orbit ccw</div>
+      <div class="hint-item"><span>→</span> orbit cw</div>
+      <div class="hint-item"><span>↓</span> soft drop</div>
+      <div class="hint-item"><span>SPC</span> hard drop</div>
+      <div class="hint-item"><span>P</span> pause</div>
+    </div>
+  </div>
+
+  <div class="side-panel">
+    <div class="panel-box" id="settings">
+      <div class="panel-label">Settings</div>
+      <label class="set-row" for="speedInput"><span>Speed</span><output id="speedOut">3</output></label>
+      <input type="range" id="speedInput" min="1" max="10" step="1" value="3">
+      <label class="set-row" for="ringsInput"><span>Rings</span><output id="ringsOut">10</output></label>
+      <input type="range" id="ringsInput" min="4" max="16" step="1" value="10">
+      <label class="chk"><input type="checkbox" id="hexCheck"><span>Random hex spawn<br><span style="color:var(--text-dim)">+1 hex sticks to the blob after every piece</span></span></label>
+      <div class="set-note">Speed = starting speed (rises with level).<br>Speed and hex apply instantly; rings apply on the next game.</div>
+    </div>
+    <div class="panel-box" style="font-size:.65rem;color:var(--text-dim);line-height:2;font-family:'Share Tech Mono',monospace">
+      <div class="panel-label">Rules</div>
+      CENTER BLOB<br>
+      <span style="color:var(--accent-dim)">centre + ring 1<br>= 7 hexes → clear</span><br><br>
+      RING CLEAR<br>
+      <span style="color:var(--accent-dim)">7+ consecutive<br>on one ring (2+)</span><br><br>
+      AFTER A CLEAR<br>
+      <span style="color:var(--accent-dim)">everything slides<br>toward the centre</span><br><br>
+      GAME OVER<br>
+      <span style="color:var(--accent-dim)">pile reaches the<br>outer edge</span>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  HEXBLOB v4
+//
+//  Geometry: flat-top hexes, axial coords (q,r).
+//  "Ring" of a cell = hex distance from the centre (0,0).
+//
+//  A piece is a set of offsets + an ANCHOR position (pos = where offset
+//  {0,0} sits). Every move is a rigid translation of the whole piece,
+//  computed from the anchor:
+//    orbit : anchor steps to the next/previous cell on ITS ring
+//    drop  : anchor steps to its inward neighbour (closest to centre)
+//    rotate: offsets rotate 60° clockwise around the anchor
+//  Because the anchor is fixed, left then right always returns exactly
+//  to where you were.
+//
+//  Cells of a flying piece may lie outside the board (spawn zone);
+//  only cells inside the board collide with locked cells.
+// ═══════════════════════════════════════════════════════════════════
+
+// ── Tunables ───────────────────────────────────────────────────────
+// Start speed, rings and the random-hex option come from the Settings panel.
+let R = 10;                 // board radius (rings 0..R), set from the Rings slider
+let S = 13.5;               // hex radius in logical pixels, fitted to R by setRings()
+const R_MIN = 4, R_MAX = 16;
+const ZONE      = 4;        // extra rings outside the board where pieces spawn
+const GRAVITY   = true;     // after a clear, everything slides toward the centre
+const MIN_MS    = 70;       // fastest possible gravity interval
+const LEVEL_FACTOR = 0.9;   // each level multiplies the interval by this
+const CLEAR_MS  = 320;      // clear flash duration
+const CLEAR_RUN = 7;        // contiguous cells needed for a ring clear
+const HEX_EVERY = 1;        // random-hex option: one hex after every N locked pieces
+const HEX_COLOR = '#8d9b79';
+const DEFAULTS  = { speed: 3, rings: 10, randomHex: false };
+
+const CW = 720, CH = 720, CX = CW / 2, CY = CH / 2;
+const SQ3 = Math.sqrt(3);
+
+const CV   = document.getElementById('gameCanvas');
+const CTX  = CV.getContext('2d');
+const NCV  = document.getElementById('nextCanvas');
+const NCTX = NCV.getContext('2d');
+
+// ── Hex math ───────────────────────────────────────────────────────
+// Clockwise (as seen on screen) order of the 6 neighbour directions.
+// Each one is the previous one rotated 60° clockwise.
+const DIRS = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+
+function key(q, r)    { return q + ',' + r; }
+function ringOf(q, r) { return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)); }
+function h2p(q, r)    { return { x: CX + S * 1.5 * q, y: CY + S * SQ3 * (r + q / 2) }; }
+function dist2(q, r)  { const p = h2p(q, r); return (p.x - CX) * (p.x - CX) + (p.y - CY) * (p.y - CY); }
+function rot60cw(o)   { return { q: -o.r, r: o.q + o.r }; }
+
+// ── Rings, listed clockwise ────────────────────────────────────────
+// Ring d starts at corner (d,0); the walk from corner i to corner i+1
+// uses the step DIRS[(i+2)%6].
+const MAXD = R_MAX + ZONE + 4;
+const RINGS = [];
+const RING_IDX = new Map();
+for (let d = 0; d <= MAXD; d++) {
+  const cells = [];
+  if (d === 0) cells.push({ q: 0, r: 0 });
+  else {
+    let q = d, r = 0;
+    for (let i = 0; i < 6; i++) {
+      const st = DIRS[(i + 2) % 6];
+      for (let j = 0; j < d; j++) { cells.push({ q, r }); q += st[0]; r += st[1]; }
+    }
+  }
+  RINGS.push(cells);
+  cells.forEach((c, i) => RING_IDX.set(key(c.q, c.r), i));
+}
+
+// Neighbours one ring closer to the centre, best (closest in pixels) first.
+const INWARD_CACHE = new Map();
+function inwardCands(q, r) {
+  const k = key(q, r);
+  let v = INWARD_CACHE.get(k);
+  if (v) return v;
+  const d = ringOf(q, r);
+  v = [];
+  if (d > 0) {
+    DIRS.forEach(([dq, dr]) => { if (ringOf(q + dq, r + dr) === d - 1) v.push([dq, dr]); });
+    // closest to the centre first; exact ties keep DIRS order (epsilon avoids float noise)
+    v.sort((a, b) => {
+      const e = dist2(q + a[0], r + a[1]) - dist2(q + b[0], r + b[1]);
+      return Math.abs(e) < 1e-6 * S * S ? 0 : e;
+    });
+  }
+  INWARD_CACHE.set(k, v);
+  return v;
+}
+function inwardDir(q, r) { const c = inwardCands(q, r); return c.length ? c[0] : null; }
+function outwardDir(q, r) {
+  const d = ringOf(q, r);
+  let best = null, bd = -1;
+  DIRS.forEach(([dq, dr]) => {
+    if (ringOf(q + dq, r + dr) === d + 1) {
+      const e = dist2(q + dq, r + dr);
+      if (e > bd + 1e-6 * S * S) { bd = e; best = [dq, dr]; }
+    }
+  });
+  return best || [1, 0];
+}
+
+// ── Pieces ─────────────────────────────────────────────────────────
+const SHAPES = [
+  [[0,0]],                                   // dot
+  [[0,0],[1,0]],                             // pair
+  [[0,0],[1,0],[0,1]],                       // triangle
+  [[0,0],[1,0],[2,0]],                       // line 3
+  [[0,0],[1,0],[2,0],[3,0]],                 // line 4
+  [[0,0],[1,0],[2,0],[2,-1]],                // L
+  [[0,0],[1,0],[2,0],[2,1]],                 // J
+  [[0,0],[1,0],[2,0],[1,-1]],                // T
+  [[0,0],[1,0],[1,-1],[2,-1]],               // S
+];
+const COLORS = ['#aaff00','#00ffaa','#00b4ff','#ffb000','#ff4fa3','#b266ff','#ff6a4d','#4df0ff'];
+
+function rnd(n) { return Math.floor(Math.random() * n); }
+function cellsOf(p) { return p.offs.map(o => ({ q: p.q + o.q, r: p.r + o.r })); }
+function minRing(p) { return Math.min(...cellsOf(p).map(c => ringOf(c.q, c.r))); }
+
+// New piece, random shape and orientation, parked just outside the board
+// (its closest cell on ring R+1) at a random angle.
+function makePiece() {
+  let p = null;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    let offs = SHAPES[rnd(SHAPES.length)].map(([q, r]) => ({ q, r }));
+    for (let i = rnd(6); i > 0; i--) offs = offs.map(rot60cw);
+    const a = RINGS[R + 1][rnd(RINGS[R + 1].length)];
+    p = { offs, q: a.q, r: a.r, color: COLORS[rnd(COLORS.length)] };
+    for (let i = 0; i < 60; i++) {
+      const m = minRing(p);
+      if (m === R + 1) break;
+      let d;
+      if (m < R + 1) d = outwardDir(p.q, p.r);
+      else { d = inwardDir(p.q, p.r); if (!d) break; }
+      p.q += d[0]; p.r += d[1];
+    }
+    if (minRing(p) === R + 1) return p;
+  }
+  return p;
+}
+
+// ── State ──────────────────────────────────────────────────────────
+let grid, cur, nxt;
+let score = 0, level = 1, cleared = 0, chain = 1, pieces = 0;
+let state = 'idle';       // idle | play | anim | over
+let paused = false;
+let acc = 0, animT = 0, pending = null, flashTO = null;
+let cfg = { ...DEFAULTS };
+let turnClears = 0, hexDue = false, blink = null;
+
+function newGrid() {
+  const g = new Map();
+  for (let d = 0; d <= R; d++) RINGS[d].forEach(c => g.set(key(c.q, c.r), null));
+  return g;
+}
+// Start speed 1..10 -> gravity interval at level 1 (3 = 576 ms, 10 = 121 ms)
+function baseMs() { return 900 * Math.pow(0.8, cfg.speed - 1); }
+function gravityMs() { return Math.max(MIN_MS, baseMs() * Math.pow(LEVEL_FACTOR, level - 1)); }
+
+// Board radius: also fits the hex size so the whole board + spawn zone fills the canvas.
+function setRings(n) {
+  R = Math.max(R_MIN, Math.min(R_MAX, n | 0));
+  S = (CH - 24) / ((2 * (R + ZONE) + 1) * SQ3);
+  INWARD_CACHE.clear();
+  rebuildBg();
+}
+
+// ── Collision & movement ───────────────────────────────────────────
+function collides(cs) {
+  for (const c of cs) {
+    if (ringOf(c.q, c.r) <= R && grid.get(key(c.q, c.r)) !== null) return true;
+  }
+  return false;
+}
+function shifted(p, dq, dr) { return cellsOf(p).map(c => ({ q: c.q + dq, r: c.r + dr })); }
+
+function canDrop(p) {
+  if (ringOf(p.q, p.r) === 0) return false;
+  if (minRing(p) === 0) return false;              // already touching the centre
+  const d = inwardDir(p.q, p.r);
+  return !collides(shifted(p, d[0], d[1]));
+}
+function stepIn(p) { const d = inwardDir(p.q, p.r); p.q += d[0]; p.r += d[1]; }
+
+function dropToBottom(p) { let n = 0; while (canDrop(p)) { stepIn(p); n++; } return n; }
+
+// dir = +1 clockwise, -1 counter-clockwise
+function orbit(p, dir) {
+  const d = ringOf(p.q, p.r);
+  if (d === 0) return false;
+  const ring = RINGS[d], n = ring.length;
+  const i = RING_IDX.get(key(p.q, p.r));
+  const t = ring[(i + dir + n) % n];
+  const dq = t.q - p.q, dr = t.r - p.r;
+  if (collides(shifted(p, dq, dr))) return false;
+  p.q += dq; p.r += dr;
+  return true;
+}
+
+function rotate(p) {
+  const old = p.offs;
+  p.offs = old.map(rot60cw);
+  if (!collides(cellsOf(p))) return true;
+  for (const [dq, dr] of DIRS) {                   // small kick
+    if (!collides(shifted(p, dq, dr))) { p.q += dq; p.r += dr; return true; }
+  }
+  p.offs = old;
+  return false;
+}
+
+// ── Locking, clearing ──────────────────────────────────────────────
+function lockPiece() {
+  const cs = cellsOf(cur);
+  if (cs.some(c => ringOf(c.q, c.r) > R)) { gameOver(); return; }
+  cs.forEach(c => grid.set(key(c.q, c.r), cur.color));
+  cur = null;
+  pieces++;
+  chain = 1; turnClears = 0;
+  hexDue = cfg.randomHex && pieces % HEX_EVERY === 0;
+  const c = findClears();
+  if (c.cells.length) beginClear(c); else afterResolve();
+}
+
+function findClears() {
+  const set = new Map(), labels = [];
+  const add = c => set.set(key(c.q, c.r), c);
+  const filled = (q, r) => grid.get(key(q, r)) !== null;
+
+  const blob = [{ q: 0, r: 0 }, ...DIRS.map(([q, r]) => ({ q, r }))];
+  if (blob.every(c => filled(c.q, c.r))) { blob.forEach(add); labels.push('CENTER BLOB!'); }
+
+  for (let d = 2; d <= R; d++) {
+    const ring = RINGS[d], n = ring.length;
+    const f = ring.map(c => filled(c.q, c.r));
+    if (f.every(Boolean)) { ring.forEach(add); labels.push('RING ' + d + '!'); continue; }
+    for (let s = 0; s < n; s++) {
+      if (f[s] && !f[(s - 1 + n) % n]) {
+        let len = 0;
+        while (f[(s + len) % n]) len++;
+        if (len >= CLEAR_RUN) {
+          for (let j = 0; j < len; j++) add(ring[(s + j) % n]);
+          labels.push('RING ' + d + '!');
+        }
+      }
+    }
+  }
+  return { cells: [...set.values()], labels };
+}
+
+function beginClear(c) {
+  state = 'anim'; pending = c; animT = 0;
+  turnClears++; chain = turnClears;
+  showFlash(chain > 1 ? c.labels[0] + '  x' + chain : c.labels[0]);
+  updateUI();
+}
+
+function finishClear() {
+  const n = pending.cells.length;
+  score += n * 10 * chain * level;
+  cleared += n;
+  pending.cells.forEach(c => grid.set(key(c.q, c.r), null));
+  if (GRAVITY) settle();
+  level = Math.min(15, 1 + Math.floor(cleared / 21));
+  pending = null;
+  const c = findClears();
+  if (c.cells.length) beginClear(c);
+  else afterResolve();
+}
+
+// Random-hex option: one extra hex appears touching the existing blob
+// (on the centre if the board is empty). It can complete a clear.
+function spawnRandomHex() {
+  let any = false;
+  for (const v of grid.values()) if (v) { any = true; break; }
+  let pick = null;
+  if (!any) pick = { q: 0, r: 0 };
+  else {
+    const cands = [];
+    for (let d = 0; d <= R; d++) {
+      for (const c of RINGS[d]) {
+        if (grid.get(key(c.q, c.r)) !== null) continue;
+        if (DIRS.some(([a, b]) => grid.get(key(c.q + a, c.r + b)))) cands.push(c);
+      }
+    }
+    if (cands.length) pick = cands[rnd(cands.length)];
+  }
+  if (!pick) return null;
+  grid.set(key(pick.q, pick.r), HEX_COLOR);
+  blink = { q: pick.q, r: pick.r, t: 0 };
+  return pick;
+}
+
+// Everything has settled: maybe add the random hex, then bring in the next piece.
+function afterResolve() {
+  if (hexDue) {
+    hexDue = false;
+    if (spawnRandomHex()) {
+      const c = findClears();
+      if (c.cells.length) { beginClear(c); return; }
+    }
+  }
+  state = 'play';
+  spawnNext();
+}
+
+// Everything slides toward the centre until nothing can move.
+function settle() {
+  let moved = true, guard = 0;
+  while (moved && guard++ < 500) {
+    moved = false;
+    for (let d = 1; d <= R; d++) {
+      for (const c of RINGS[d]) {
+        const k = key(c.q, c.r), col = grid.get(k);
+        if (!col) continue;
+        for (const [dq, dr] of inwardCands(c.q, c.r)) {
+          const nk = key(c.q + dq, c.r + dr);
+          if (grid.get(nk) === null) { grid.set(nk, col); grid.set(k, null); moved = true; break; }
+        }
+      }
+    }
+  }
+}
+
+function spawnNext() {
+  cur = nxt; nxt = makePiece(); acc = 0;
+  state = 'play';
+  renderNext(); updateUI();
+}
+
+function tick() {
+  if (state !== 'play' || !cur) return;
+  if (canDrop(cur)) stepIn(cur); else lockPiece();
+}
+
+function hardDrop() {
+  if (state !== 'play' || !cur) return;
+  score += 2 * dropToBottom(cur);
+  lockPiece();
+}
+
+// ── Rendering ──────────────────────────────────────────────────────
+function hexPath(ctx, x, y, rad) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI / 3 * i;
+    const px = x + rad * Math.cos(a), py = y + rad * Math.sin(a);
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+// Canvas shadows are not affected by the transform, so scale them by hand.
+function gk(ctx) { const t = ctx.getTransform && ctx.getTransform(); return (t && t.a) || 1; }
+function fillHex(ctx, x, y, rad, fill, stroke, lw, glow) {
+  ctx.save();
+  hexPath(ctx, x, y, rad);
+  if (glow) { ctx.shadowColor = fill; ctx.shadowBlur = glow * gk(ctx); }
+  if (fill)   { ctx.fillStyle = fill; ctx.fill(); }
+  ctx.shadowBlur = 0;
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  ctx.restore();
+}
+
+// The empty board (spawn zone + grid lines + background glow) never changes
+// during a game, so it is drawn once into an offscreen canvas and just blitted.
+let bgCanvas = null, bgCtx = null;
+
+function drawEmptyBoard(ctx) {
+  const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, CW * 0.5);
+  g.addColorStop(0, 'rgba(26,38,10,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  // spawn zone: very faint
+  for (let d = R + 1; d <= R + ZONE; d++) {
+    RINGS[d].forEach(c => {
+      const p = h2p(c.q, c.r);
+      fillHex(ctx, p.x, p.y, S - 1, null, 'rgba(170,255,0,0.045)', 1);
+    });
+  }
+  // board: brighter lines than before; centre blob and outer edge accented
+  for (let d = 0; d <= R; d++) {
+    RINGS[d].forEach(c => {
+      const p = h2p(c.q, c.r);
+      if (d <= 1)       fillHex(ctx, p.x, p.y, S - 1, 'rgba(170,255,0,0.12)', 'rgba(170,255,0,0.55)', 1.2);
+      else if (d === R) fillHex(ctx, p.x, p.y, S - 1, 'rgba(170,255,0,0.05)', 'rgba(170,255,0,0.42)', 1);
+      else              fillHex(ctx, p.x, p.y, S - 1, 'rgba(170,255,0,0.035)', 'rgba(170,255,0,0.26)', 1);
+    });
+  }
+}
+
+function rebuildBg() {
+  if (!bgCanvas) { bgCanvas = document.createElement('canvas'); bgCtx = bgCanvas.getContext('2d'); }
+  bgCanvas.width = CV.width; bgCanvas.height = CV.height;
+  const k = CV.width / CW;
+  bgCtx.setTransform(k, 0, 0, k, 0, 0);
+  bgCtx.clearRect(0, 0, CW, CH);
+  drawEmptyBoard(bgCtx);
+}
+
+function renderLocked() {
+  for (let d = 0; d <= R; d++) {
+    for (const c of RINGS[d]) {
+      const col = grid.get(key(c.q, c.r));
+      if (!col) continue;
+      const p = h2p(c.q, c.r);
+      fillHex(CTX, p.x, p.y, S + 1.5, col + '30', null);               // soft glow
+      fillHex(CTX, p.x, p.y, S - 1, col, 'rgba(255,255,255,0.35)', 1);
+      fillHex(CTX, p.x, p.y, S - 4, 'rgba(255,255,255,0.10)', null);
+    }
+  }
+  if (blink) {                                  // newly spawned random hex pulses
+    const p = h2p(blink.q, blink.r), f = blink.t / 900;
+    fillHex(CTX, p.x, p.y, S - 1 + f * 7, null, 'rgba(255,255,255,' + (1 - f).toFixed(2) + ')', 2);
+  }
+}
+
+function renderClearAnim() {
+  if (state !== 'anim' || !pending) return;
+  const t = Math.min(1, animT / CLEAR_MS);
+  const blink = Math.floor(animT / 70) % 2 === 0;
+  pending.cells.forEach(c => {
+    const p = h2p(c.q, c.r);
+    fillHex(CTX, p.x, p.y, S - 1 + t * 5, blink ? '#ffffff' : '#aaff00', null, 1, 18);
+  });
+}
+
+function renderPiece() {
+  if (!cur || state !== 'play') return;
+  const ghost = { offs: cur.offs, q: cur.q, r: cur.r };
+  dropToBottom(ghost);
+  const gc = cellsOf(ghost), cc = cellsOf(cur);
+  if (gc.some((c, i) => c.q !== cc[i].q || c.r !== cc[i].r)) {
+    gc.forEach(c => {
+      const p = h2p(c.q, c.r);
+      fillHex(CTX, p.x, p.y, S - 1, 'rgba(170,255,0,0.10)', 'rgba(170,255,0,0.55)', 1.2);
+    });
+  }
+  cc.forEach(c => {
+    const p = h2p(c.q, c.r);
+    fillHex(CTX, p.x, p.y, S - 1, cur.color, 'rgba(255,255,255,0.6)', 1, 14);
+    fillHex(CTX, p.x, p.y, S - 4, 'rgba(255,255,255,0.14)', null);
+  });
+  // mark the anchor (the cell the piece orbits and falls by)
+  const a = h2p(cur.q, cur.r);
+  CTX.save(); CTX.fillStyle = 'rgba(0,0,0,0.55)';
+  CTX.beginPath(); CTX.arc(a.x, a.y, 2.2, 0, Math.PI * 2); CTX.fill(); CTX.restore();
+}
+
+function renderCenter() {
+  const t = Date.now() / 1000, p = h2p(0, 0);
+  if (grid.get(key(0, 0))) return;
+  CTX.save();
+  CTX.shadowColor = '#aaff00'; CTX.shadowBlur = 10 * gk(CTX);
+  CTX.beginPath(); CTX.arc(p.x, p.y, 2.5 + Math.sin(t * 3) * 1.2, 0, Math.PI * 2);
+  CTX.fillStyle = 'rgba(170,255,0,0.75)'; CTX.fill();
+  CTX.restore();
+}
+
+function render() {
+  CTX.clearRect(0, 0, CW, CH);
+  if (!grid || !bgCanvas) return;
+  CTX.drawImage(bgCanvas, 0, 0, CW, CH);
+  renderLocked();
+  renderClearAnim();
+  renderPiece();
+  renderCenter();
+  if (paused) {
+    CTX.save();
+    CTX.fillStyle = 'rgba(0,0,0,0.6)'; CTX.fillRect(0, 0, CW, CH);
+    CTX.fillStyle = '#aaff00'; CTX.font = '28px "Share Tech Mono", monospace';
+    CTX.textAlign = 'center'; CTX.fillText('PAUSED', CX, CY);
+    CTX.restore();
+  }
+}
+
+function renderNext() {
+  NCTX.clearRect(0, 0, 140, 100);
+  if (!nxt) return;
+  const sz = 11;
+  const pts = nxt.offs.map(o => ({ x: sz * 1.5 * o.q, y: sz * SQ3 * (o.r + o.q / 2) }));
+  const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+  const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+  const ox = 70 - (minX + maxX) / 2, oy = 50 - (minY + maxY) / 2;
+  pts.forEach(p => fillHex(NCTX, p.x + ox, p.y + oy, sz - 1, nxt.color, 'rgba(255,255,255,0.4)', 1, 8));
+}
+
+// ── UI ─────────────────────────────────────────────────────────────
+function updateUI() {
+  document.getElementById('scoreVal').textContent   = score.toLocaleString();
+  document.getElementById('levelVal').textContent   = level;
+  document.getElementById('clearedVal').textContent = cleared;
+  document.getElementById('comboVal').textContent   = '×' + chain;
+  document.getElementById('levelBar').style.width   = (((cleared % 21) / 21) * 100) + '%';
+}
+function showFlash(msg) {
+  const el = document.getElementById('flashMsg');
+  el.textContent = msg; el.style.opacity = '1';
+  clearTimeout(flashTO);
+  flashTO = setTimeout(() => { el.style.opacity = '0'; }, 900);
+}
+
+// ── Game flow ──────────────────────────────────────────────────────
+function startGame() {
+  readCfg();
+  setRings(cfg.rings);
+  grid = newGrid();
+  score = 0; level = 1; cleared = 0; chain = 1; pieces = 0;
+  paused = false; pending = null; acc = 0;
+  turnClears = 0; hexDue = false; blink = null;
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('pauseBtn').textContent = 'PAUSE';
+  nxt = makePiece();
+  cur = makePiece();
+  state = 'play';
+  renderNext(); updateUI();
+}
+
+function gameOver() {
+  state = 'over'; cur = null;
+  const ov = document.getElementById('overlay');
+  ov.querySelector('.overlay-title').textContent = 'GAME OVER';
+  ov.querySelector('.overlay-sub').innerHTML =
+    'Final score: <span style="color:var(--accent)">' + score.toLocaleString() + '</span><br>' +
+    'Level ' + level + ' · ' + cleared + ' hexes cleared · ' + pieces + ' pieces';
+  ov.querySelector('.overlay-btn').textContent = 'PLAY AGAIN';
+  ov.classList.remove('hidden');
+}
+
+function togglePause() {
+  if (state !== 'play' && state !== 'anim') return;
+  paused = !paused;
+  document.getElementById('pauseBtn').textContent = paused ? 'RESUME' : 'PAUSE';
+}
+
+// ── Input ──────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'p' || k === 'P') { togglePause(); return; }
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) return;
+  e.preventDefault();
+  if (state !== 'play' || paused || !cur) return;
+  switch (k) {
+    case 'ArrowUp':    if (!e.repeat) rotate(cur); break;
+    case 'ArrowLeft':  orbit(cur, -1); break;       // counter-clockwise
+    case 'ArrowRight': orbit(cur, +1); break;       // clockwise
+    case 'ArrowDown':  if (canDrop(cur)) { stepIn(cur); score++; updateUI(); } break;
+    case ' ':          if (!e.repeat) hardDrop(); break;
+  }
+});
+
+function bindBtn(id, fn) {
+  document.getElementById(id).addEventListener('click', e => { fn(); e.currentTarget.blur(); });
+}
+bindBtn('startBtn', startGame);
+bindBtn('pauseBtn', togglePause);
+bindBtn('startOverlayBtn', startGame);
+
+// ── Main loop ──────────────────────────────────────────────────────
+let lastT = 0;
+function update(dt) {
+  if (paused) return;
+  if (blink) { blink.t += dt; if (blink.t > 900) blink = null; }
+  if (state === 'play') {
+    acc += dt;
+    if (acc >= gravityMs()) { acc = 0; tick(); }
+  } else if (state === 'anim') {
+    animT += dt;
+    if (animT >= CLEAR_MS) finishClear();
+  }
+}
+function frame(t) {
+  const dt = Math.min(100, t - lastT); lastT = t;
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+
+// ── Settings panel ─────────────────────────────────────────────────
+const elSpeed = document.getElementById('speedInput');
+const elRings = document.getElementById('ringsInput');
+const elHex   = document.getElementById('hexCheck');
+
+function readCfg() {
+  const s = parseInt(elSpeed.value, 10), r = parseInt(elRings.value, 10);
+  cfg.speed     = isNaN(s) ? DEFAULTS.speed : Math.max(1, Math.min(10, s));
+  cfg.rings     = isNaN(r) ? DEFAULTS.rings : Math.max(R_MIN, Math.min(R_MAX, r));
+  cfg.randomHex = !!elHex.checked;
+}
+function showCfg() {
+  document.getElementById('speedOut').textContent = cfg.speed + ' · ' + Math.round(baseMs()) + 'ms';
+  document.getElementById('ringsOut').textContent = cfg.rings + ' · ' + (3 * cfg.rings * (cfg.rings + 1) + 1) + ' hex';
+}
+function saveCfg() { try { localStorage.setItem('hexblob.cfg', JSON.stringify(cfg)); } catch (e) {} }
+function loadCfg() {
+  try {
+    const s = JSON.parse(localStorage.getItem('hexblob.cfg') || 'null');
+    if (s) { elSpeed.value = s.speed; elRings.value = s.rings; elHex.checked = !!s.randomHex; }
+  } catch (e) {}
+}
+function onCfgInput() {
+  readCfg(); showCfg(); saveCfg();
+  if (state === 'idle') { setRings(cfg.rings); grid = newGrid(); }   // live preview behind the start screen
+}
+[elSpeed, elRings].forEach(el => {
+  el.addEventListener('input', onCfgInput);
+  el.addEventListener('change', () => el.blur());      // keep arrow keys / space for the game
+});
+elHex.addEventListener('change', () => { onCfgInput(); elHex.blur(); });
+
+// ── Layout: scale the whole UI to the window (big on 4K), crisp on hi-DPI ──
+const app = document.getElementById('app');
+function layout() {
+  let ui = 1;
+  if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '1')) {
+    app.style.zoom = 1;
+    const w = app.offsetWidth || 1200, h = app.offsetHeight || 870;
+    ui = Math.max(0.5, Math.min(3, (window.innerWidth - 8) / w, (window.innerHeight - 8) / h));
+    app.style.zoom = ui;
+  }
+  const dpr = window.devicePixelRatio || 1;
+  const px = Math.round(CW * ui * dpr);
+  CV.width = px; CV.height = px;
+  CTX.setTransform(px / CW, 0, 0, px / CW, 0, 0);
+  NCV.width = Math.round(140 * ui * dpr); NCV.height = Math.round(100 * ui * dpr);
+  NCTX.setTransform(NCV.width / 140, 0, 0, NCV.height / 100, 0, 0);
+  rebuildBg();
+  renderNext();
+}
+
+// ── Init ───────────────────────────────────────────────────────────
+loadCfg(); readCfg(); showCfg();
+layout();
+setRings(cfg.rings);
+grid = newGrid();
+window.addEventListener('resize', layout);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
