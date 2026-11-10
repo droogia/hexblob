@@ -154,7 +154,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-top:4px;cursor:po
 //  computed from the anchor:
 //    orbit : anchor steps to the next/previous cell on ITS ring
 //    drop  : anchor steps to its inward neighbour (closest to centre)
-//    rotate: offsets rotate 60° clockwise around the anchor
+//    rotate: offsets rotate 60° clockwise around the anchor, which is the
+//            hex nearest the piece's centre of mass (see pivotShape)
 //  Because the anchor is fixed, left then right always returns exactly
 //  to where you were.
 //
@@ -268,10 +269,26 @@ function minRing(p) { return Math.min(...cellsOf(p).map(c => ringOf(c.q, c.r)));
 
 // New piece, random shape and orientation, parked just outside the board
 // (its closest cell on ring R+1) at a random angle.
+// Re-base a shape so offset {0,0} is the hex closest to the centre of mass.
+// That hex is the pivot: rotation turns the piece around it, and it is also the
+// cell the piece orbits and falls by. Even-sized shapes have two equally good
+// cells; the first one in shape order wins, and it stays fixed for the piece's life.
+function pivotShape(cells) {
+  const px = o => 1.5 * o.q, py = o => SQ3 * (o.r + o.q / 2);
+  const cx = cells.reduce((s, o) => s + px(o), 0) / cells.length;
+  const cy = cells.reduce((s, o) => s + py(o), 0) / cells.length;
+  let best = cells[0], bd = Infinity;
+  for (const o of cells) {
+    const d = (px(o) - cx) * (px(o) - cx) + (py(o) - cy) * (py(o) - cy);
+    if (d < bd - 1e-9) { bd = d; best = o; }
+  }
+  return cells.map(o => ({ q: o.q - best.q, r: o.r - best.r }));
+}
+
 function makePiece() {
   let p = null;
   for (let attempt = 0; attempt < 25; attempt++) {
-    let offs = SHAPES[rnd(SHAPES.length)].map(([q, r]) => ({ q, r }));
+    let offs = pivotShape(SHAPES[rnd(SHAPES.length)].map(([q, r]) => ({ q, r })));
     for (let i = rnd(6); i > 0; i--) offs = offs.map(rot60cw);
     const a = RINGS[R + 1][rnd(RINGS[R + 1].length)];
     p = { offs, q: a.q, r: a.r, color: COLORS[rnd(COLORS.length)] };
@@ -587,7 +604,7 @@ function renderPiece() {
     fillHex(CTX, p.x, p.y, S - 1, cur.color, 'rgba(255,255,255,0.6)', 1, 14);
     fillHex(CTX, p.x, p.y, S - 4, 'rgba(255,255,255,0.14)', null);
   });
-  // mark the anchor (the cell the piece orbits and falls by)
+  // mark the pivot (the cell the piece rotates around, orbits and falls by)
   const a = h2p(cur.q, cur.r);
   CTX.save(); CTX.fillStyle = 'rgba(0,0,0,0.55)';
   CTX.beginPath(); CTX.arc(a.x, a.y, 2.2, 0, Math.PI * 2); CTX.fill(); CTX.restore();

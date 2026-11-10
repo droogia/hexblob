@@ -12,7 +12,7 @@ Open `hexblob.html` in a browser.
 
 | Key | Action |
 |---|---|
-| `↑` | Rotate piece clockwise |
+| `↑` | Rotate piece clockwise, around the hex nearest its centre of mass (the dark dot) |
 | `←` / `→` | Move piece counter-clockwise / clockwise around its ring |
 | `↓` | Soft drop (one step toward the centre) |
 | `Space` | Hard drop |
