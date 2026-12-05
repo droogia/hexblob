@@ -6,7 +6,9 @@ Pieces arrive from outside the board at any angle and fall toward the centre, pi
 
 ## Play
 
-Open `hexblob.html` in a browser.
+Play live at  https://droogia.github.io/hexblob/
+
+Or open `hexblob.html` locally in a browser.
 
 ## Controls
 
